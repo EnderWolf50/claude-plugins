@@ -31,7 +31,8 @@ codex plugin add security-guidance@enderwolf50
 
 Open `/hooks` to review and trust their definitions, then start a new session. Node is required;
 guards also uses Bash/jq on POSIX shells and PowerShell 7 on Windows. The CC and Codex adapters
-ship together; CC's existing hooks keep their behavior. Test adapters with `python .github/test-codex.py`.
+ship together; CC's existing hooks keep their behavior. guards also ships a native Antigravity (`agy`)
+manifest, `.antigravity-plugin/plugin.json`, with its hooks in the plugin's root `hooks.json`. Test adapters with `python .github/test-codex.py`.
 Search-tools requires Git Bash/jq on Windows and shares live session records with CC.
 The [security bridge](plugins/security-guidance/README.md) uses `uv` and native Codex
 review, keeps Stop review off, and reports background results at the next safe point;

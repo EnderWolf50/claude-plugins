@@ -6,6 +6,8 @@ POSIX shells and uses PowerShell's AST on Windows, including quoted executable p
 compound commands and here-strings. It inspects literal command names and arguments; dynamic
 commands and specialized tool paths are outside its coverage. It is a workflow guard, not a sandbox.
 
+Antigravity (`agy`): install the plugin folder with `agy plugin install <path>`. `.antigravity-plugin/plugin.json` makes agy load it as a native plugin with the root `hooks.json`, whose `run_command` and `SessionStart` hooks run `scripts/agy.js`. The adapter translates agy's hook input and output and hands the decision to the Codex adapter, so agy gets the same rules and session-start lines as Codex. Keep the version in `.antigravity-plugin/plugin.json` equal to `.claude-plugin/plugin.json`.
+
 The Codex adapter applies the git, chezmoi and kill rules and adds them to the context at `SessionStart` and `SubagentStart`; the `\\` rewrite and the heredoc rule are Claude Code only.
 
 A `PreToolUse` hook on the Bash tool that denies commands which change more than the agent knows about. Each denial names the narrower command to run instead, so the retry lands on it.

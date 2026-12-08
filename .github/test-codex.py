@@ -128,6 +128,31 @@ class Hooks(unittest.TestCase):
                 self.assertNotIn(rules['rewrite']['do'], text)   # Codex does not halve backslashes
                 self.assertLess(len(text), 10000)
 
+    def test_guards_agy(self):
+        script = 'plugins/guards/scripts/agy.js'
+        def run(command):
+            return invoke(script, {'hookEventName': 'PreToolUse', 'cwd': str(ROOT),
+                                   'toolCall': {'id': 'x', 'name': 'run_command', 'args': {'CommandLine': command}}})
+        for command in ['git commit -a -m fix', 'git add -A', 'chezmoi apply --force', 'pkill -f vite']:
+            with self.subTest(command=command):
+                result = run(command)
+                self.assertEqual(result['decision'], 'deny')
+                self.assertGreater(len(result['reason']), 20)
+        for command in ['git commit -m fix', 'git add src/app.py', 'echo ok']:
+            with self.subTest(command=command):
+                self.assertEqual(run(command), {})
+        self.assertEqual(invoke(script, {'hookEventName': 'PreToolUse', 'toolCall': {'name': 'view_file', 'args': {}}}), {})
+        rules = json.loads((ROOT / 'plugins/guards/scripts/rules.json').read_text(encoding='utf-8'))
+        text = invoke(script, {'hookEventName': 'SessionStart'})['injectSteps'][0]['systemMessage']['systemMessage']
+        for key in rules['context']['all']:
+            self.assertIn(rules[key]['do'], text)
+        self.assertNotIn(rules['rewrite']['do'], text)
+        manifest = json.loads((ROOT / 'plugins/guards/.antigravity-plugin/plugin.json').read_text())
+        cc = json.loads((ROOT / 'plugins/guards/.claude-plugin/plugin.json').read_text())
+        self.assertEqual(manifest['version'], cc['version'])   # agy reinstalls when they differ
+        hooks = json.loads((ROOT / 'plugins/guards/hooks.json').read_text())
+        self.assertEqual(hooks['guards']['PreToolUse'][0]['hooks'][0]['command'], 'node ./scripts/agy.js')
+
     def test_patches(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
