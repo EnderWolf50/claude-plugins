@@ -1,6 +1,6 @@
 {
   "name": "guards",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Require explicit git staging, targeted chezmoi force applies and killing processes by PID.",
   "hooks": "./hooks/codex.json"
 }

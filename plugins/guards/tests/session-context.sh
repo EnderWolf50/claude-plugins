@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# session-context.sh: a SessionStart or SubagentStart event in; the rules as additionalContext out. Run:
+# guards.js session (the SessionStart and SubagentStart hook): an event in; the rules as additionalContext out. Run:
 #   bash plugins/guards/tests/session-context.sh
 
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
-hook="$here/../scripts/session-context.sh"
+hook="$here/../scripts/guards.js"
 rules="$here/../scripts/rules.json"
 
 fail=0
 # check <event> <platform> <jq test on {out, rules}> <what>
 check() {
   local out
-  out="$(jq -n --arg e "$1" '{hook_event_name: $e, source: "startup"}' | GUARDS_PLATFORM="$2" bash "$hook")"
+  out="$(jq -n --arg e "$1" '{hook_event_name: $e, source: "startup"}' | GUARDS_PLATFORM="$2" node "$hook" session)"
   if jq -n -e --argjson out "${out:-null}" --slurpfile r "$rules" "\$r[0] as \$rules | $3" >/dev/null 2>&1; then
     echo "ok   $1 $2: $4"
   else echo "FAIL $1 $2: $4 <- $out"; fail=1; fi

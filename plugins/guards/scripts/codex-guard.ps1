@@ -7,7 +7,7 @@ $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseInput($command, [ref]$tokens, [ref]$errors)
 if ($errors.Count) {
   # A Windows Codex session can explicitly run Bash syntax too.
-  $event | ConvertTo-Json -Depth 30 -Compress | bash (Join-Path $PSScriptRoot 'bash-guard.sh')
+  $event | ConvertTo-Json -Depth 30 -Compress | node (Join-Path $PSScriptRoot 'guards.js') bash
   exit $LASTEXITCODE
 }
 

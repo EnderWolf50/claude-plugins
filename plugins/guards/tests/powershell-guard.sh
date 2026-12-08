@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# powershell-guard.sh verdicts: a PowerShell command in; allow or deny out. Run:
+# guards.js powershell (the PowerShell tool hook) verdicts: a PowerShell command in; allow or deny out. Run:
 #   bash plugins/guards/tests/powershell-guard.sh
 
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
-guard="$here/../scripts/powershell-guard.sh"
+guard="$here/../scripts/guards.js"
 
 fail=0
 # check <deny|allow> <command>
 check() {
   local out got
-  out="$(jq -n --arg c "$2" '{tool_input: {command: $c}}' | bash "$guard")"
+  out="$(jq -n --arg c "$2" '{tool_input: {command: $c}}' | node "$guard" powershell)"
   case "$out" in
     *'"deny"'*) got=deny
                 printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecisionReason | length > 20' >/dev/null || got="deny (no reason)" ;;

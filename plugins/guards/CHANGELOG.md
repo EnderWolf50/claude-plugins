@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0
+- Every Claude Code hook is now one Node process: `scripts/guards.js`, run as `node guards.js bash`, `powershell` or `session`, in place of `bash-guard.sh`, `powershell-guard.sh` and `session-context.sh` (removed, with `rules.sh`). The bash scripts started 6 to 20 processes per tool call (bash, jq, tr, awk, cygpath, ...). On a Windows machine where starting a process costs 0.3 to 3.5 s (antivirus, injected DLLs, a busy CPU), that added up past the 10-second hook timeout, and Claude Code reported "didn't answer in time" and ran the command unchecked. The checks, the rule text (`rules.json`) and the `\` rewrite are unchanged. The rewrite now keys on Node's platform (`win32`) rather than `uname -s`, and its file is `cmd.<12 hex digits>`.
+- Claude Code needs `node` on PATH. It no longer needs `bash` or `jq`.
+- Codex on a POSIX shell runs the Bash check inside `codex.js`, without starting bash or jq. Codex on Windows still parses PowerShell with `codex-guard.ps1`, and the fallback for a command it cannot parse runs `node guards.js bash`.
+- Fix: a command whose last word was followed by a space before `&&`, `||` or `;` counted that space as an extra argument, so `chezmoi apply --force && echo done` passed as if it had a target. It is denied now.
+
 ## 2.3.0
 - Antigravity (`agy`) support. agy converted the Claude Code hooks on `agy plugin install`, but the converted `bash-guard.sh` read `tool_input.command`, which agy does not send (its command is `toolCall.args.CommandLine`), and answered in Claude Code's `hookSpecificOutput` shape, which agy does not read (it wants `{"decision": "deny", "reason": ...}`), so nothing was denied. New `.antigravity-plugin/plugin.json` makes agy load the plugin as a native one, with the root `hooks.json`: a `run_command` `PreToolUse` hook and a `SessionStart` hook, both running `scripts/agy.js`. The adapter translates the event and lets `codex.js` decide, since agy runs commands as Codex does (PowerShell 7 on Windows, no backslash halving), so agy gets the git, chezmoi and kill rules, and the same rule lines at session start as an injected system message. Claude Code and Codex are unchanged.
 

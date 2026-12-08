@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# bash-guard.sh verdicts: a Bash command in; allow or deny out. Run:
+# guards.js bash (the Bash tool hook) verdicts: a Bash command in; allow, deny or rewrite out. Run:
 #   bash plugins/guards/tests/bash-guard.sh
 
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
-guard="$here/../scripts/bash-guard.sh"
+guard="$here/../scripts/guards.js"
 
 fail=0
 # check <deny|allow> <command>
 check() {
   local out got
-  out="$(jq -n --arg c "$2" '{tool_input: {command: $c}}' | bash "$guard")"
+  out="$(jq -n --arg c "$2" '{tool_input: {command: $c}}' | node "$guard" bash)"
   case "$out" in
     *'"deny"'*) got=deny
                 printf '%s' "$out" | jq -e '.hookSpecificOutput.permissionDecisionReason | length > 20' >/dev/null || got="deny (no reason)" ;;
@@ -30,7 +30,7 @@ trap 'rm -rf "$TMPDIR"' EXIT
 rewrites() {
   local out new file got want
   out="$(jq -n --arg c "$1" '{tool_input: {command: $c, description: "d", timeout: 5}}' \
-    | GUARDS_PLATFORM=MINGW64_NT-10.0 bash "$guard")"
+    | GUARDS_PLATFORM=MINGW64_NT-10.0 node "$guard" bash)"
   new="$(printf '%s' "$out" | jq -r '.hookSpecificOutput.updatedInput.command // empty' | tr -d '\r')"
   file="${new#source \'}"; file="${file%\'}"
   if [ "$new" = "$file" ] || [ ! -f "$file" ]; then echo "FAIL no rewrite to a file: $1 -> $out"; fail=1; return; fi
@@ -107,6 +107,8 @@ check deny  "killall node"
 check deny  "sudo pkill -9 python"
 check deny  "make; pkill node || true"
 check deny  "make; /usr/bin/pkill node"   # not leading: MSYS would rewrite a leading /usr/bin into C:/... for jq.exe
+check deny  "chezmoi apply --force && echo done"
+check deny  "git commit -a && echo done"
 check allow "taskkill /PID 1234 /F"
 check allow "taskkill //PID 1234 //T //F"
 check allow "kill 1234"

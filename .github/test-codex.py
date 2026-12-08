@@ -108,7 +108,7 @@ class Hooks(unittest.TestCase):
             allow += ['Stop-Process -Id 1234', 'taskkill /PID 1234 /F', "Write-Output 'Stop-Process -Name node'"]
             allow += ["$message = @'\ngit add -A\n'@\nWrite-Output $message"]
             allow += ['git commit --message "-a"', 'git commit --file message.txt']
-            allow += ["cat <<EOF\na\\\\b\nEOF"]   # pwsh cannot parse it and hands it to bash-guard.sh
+            allow += ["cat <<EOF\na\\\\b\nEOF"]   # pwsh cannot parse it and hands it to guards.js bash
         for command in deny + allow:
             with self.subTest(command=command):
                 result = invoke('plugins/guards/scripts/codex.js', {

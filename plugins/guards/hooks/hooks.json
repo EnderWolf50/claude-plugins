@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/session-context.sh\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/guards.js\" session",
             "timeout": 10
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/session-context.sh\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/guards.js\" session",
             "timeout": 10
           }
         ]
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/bash-guard.sh\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/guards.js\" bash",
             "timeout": 10
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/powershell-guard.sh\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/guards.js\" powershell",
             "timeout": 10
           }
         ]
