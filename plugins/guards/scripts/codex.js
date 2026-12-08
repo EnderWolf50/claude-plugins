@@ -14,10 +14,14 @@ if (event.hook_event_name === 'SessionStart' || event.hook_event_name === 'Subag
 }
 const shell = event.tool_input?.shell || '';
 const powershell = process.platform === 'win32' && !/bash|zsh|\/sh$/.test(shell);
-const env = { ...process.env, GUARDS_HOST: 'codex' };   // codex-guard.ps1 hands some commands to bash-guard.sh
-const result = powershell
-  ? spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-File', path.join(__dirname, 'codex-guard.ps1')], { input, encoding: 'utf8', env })
-  : spawnSync('bash', [path.join(__dirname, 'bash-guard.sh')], { input, encoding: 'utf8', env });
+if (!powershell) {
+  // the Bash check of guards.js, in this process; Codex does not halve backslashes
+  const out = require('./guards.js').bash(event, 'codex');
+  if (out) process.stdout.write(JSON.stringify(out));
+  process.exit(0);
+}
+const env = { ...process.env, GUARDS_HOST: 'codex' };   // codex-guard.ps1 hands some commands to guards.js bash
+const result = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-File', path.join(__dirname, 'codex-guard.ps1')], { input, encoding: 'utf8', env });
 if (result.stdout) process.stdout.write(result.stdout);
 if (result.stderr) process.stderr.write(result.stderr);
 if (result.error) process.stderr.write(`guards: ${result.error.message}\n`);
