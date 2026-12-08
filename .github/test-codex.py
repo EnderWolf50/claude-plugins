@@ -184,6 +184,64 @@ class Hooks(unittest.TestCase):
             # Malicious-looking names never become filesystem paths or trigger arbitrary patches.
             self.assertEqual(run({**event, 'session_id': 'four', 'prompt': '$../../tdd'}), {})
 
+    def test_patches_agy(self):
+        script = 'plugins/skill-patches/scripts/agy.js'
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            home = base / 'home'
+            skill = home / '.agents/skills/tdd/SKILL.md'
+            skill.parent.mkdir(parents=True); skill.write_text('base skill')
+            patch_file = home / '.agents/skills/tdd.patch/SKILL.md'
+            patch_file.parent.mkdir(parents=True)
+            patch_file.write_text('---\nname: tdd.patch\npatch-tools: mcp__my-server__*\n---\nglobal override')
+            env = {'SKILL_PATCHES_HOME': str(home), 'PLUGIN_DATA': str(base / 'state')}
+            def run(name, conversation='one', **fields):
+                return invoke(script, {'hookEventName': name, 'conversationId': conversation, 'cwd': str(base), **fields}, env)
+            def text(result):
+                return result['injectSteps'][0]['systemMessage']['systemMessage']
+            def post(tool, args, conversation='one', **fields):
+                return run('PostToolUse', conversation, toolCall={'id': 'x', 'name': tool, 'args': args}, **{'error': '', **fields})
+            # PostToolUse output never reaches the model: it only records, PreInvocation delivers once.
+            self.assertEqual(post('read_file', {'Path': str(skill)}), {})
+            first = text(run('PreInvocation', invocationNum=1))
+            self.assertIn('Patch for skill tdd', first)
+            self.assertIn('global override', first)
+            self.assertEqual(run('PreInvocation', invocationNum=2), {})
+            self.assertEqual(post('read_file', {'Path': str(skill)}), {})   # once per session
+            self.assertEqual(run('PreInvocation', invocationNum=3), {})
+            # another conversation has its own marks
+            post('read_file', {'Path': str(skill)}, conversation='two')
+            self.assertIn('global override', text(run('PreInvocation', 'two', invocationNum=1)))
+            # SessionStart resets the marks
+            self.assertEqual(run('SessionStart'), {})
+            post('read_file', {'Path': str(skill)})
+            self.assertIn('global override', text(run('PreInvocation', invocationNum=1)))
+            # an explicit mention in the first model call of a turn
+            self.assertEqual(run('PreInvocation', 'three', invocationNum=1, lastUserInput='$tdd go'), {})
+            self.assertIn('global override', text(run('PreInvocation', 'three', invocationNum=0, lastUserInput='use $tdd now')))
+            self.assertEqual(run('PreInvocation', 'three', invocationNum=0, lastUserInput='use $tdd now'), {})
+            self.assertEqual(run('PreInvocation', 'four', invocationNum=0, lastUserInput='$../../tdd'), {})
+            # sentence punctuation after the name is not part of it
+            self.assertIn('global override', text(run('PreInvocation', 'punct', invocationNum=0, lastUserInput='Use $tdd.')))
+            # MCP calls map to mcp__<server>__<tool>
+            mcp = {'ServerName': 'my-server', 'ToolName': 'read', 'Arguments': {}}
+            self.assertEqual(post('call_mcp_tool', mcp, conversation='five'), {})
+            self.assertIn('global override', text(run('PreInvocation', 'five', invocationNum=1)))
+            post('call_mcp_tool', {**mcp, 'ServerName': 'other'}, conversation='six')
+            self.assertEqual(run('PreInvocation', 'six', invocationNum=1), {})
+            # a failed tool call, a non-skill read and the patch itself inject nothing
+            post('read_file', {'Path': str(skill)}, conversation='seven', error='boom')
+            post('read_file', {'Path': str(base / 'x.txt')}, conversation='seven')
+            post('read_file', {'Path': str(patch_file)}, conversation='seven')
+            self.assertEqual(run('PreInvocation', 'seven', invocationNum=1), {})
+        manifest = json.loads((ROOT / 'plugins/skill-patches/.antigravity-plugin/plugin.json').read_text())
+        cc = json.loads((ROOT / 'plugins/skill-patches/.claude-plugin/plugin.json').read_text())
+        self.assertEqual(manifest['version'], cc['version'])   # agy reinstalls when they differ
+        hooks = json.loads((ROOT / 'plugins/skill-patches/hooks.json').read_text())['skill-patches']
+        self.assertEqual(hooks['PostToolUse'][0]['matcher'], 'read_file|call_mcp_tool')
+        for event in ('PostToolUse', 'PreInvocation', 'SessionStart'):
+            self.assertIn('node ./scripts/agy.js', json.dumps(hooks[event]))
+
     def test_native_catalog_and_manifests(self):
         catalog = json.loads((ROOT / '.agents/plugins/marketplace.json').read_text())
         for plugin in catalog['plugins']:
