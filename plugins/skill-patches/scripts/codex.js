@@ -16,7 +16,7 @@ if (event.hook_event_name === 'SessionStart') {
 const safe = name => /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(name);
 const names = new Set();
 if (event.hook_event_name === 'UserPromptSubmit') {
-  for (const match of String(event.prompt || '').matchAll(/(?:^|\s)\$([a-zA-Z0-9][\w.-]*)/g)) names.add(match[1]);
+  for (const match of String(event.prompt || '').matchAll(/(?:^|\s)\$([a-zA-Z0-9](?:[\w.-]*\w)?)/g)) names.add(match[1]);
 }
 if (event.hook_event_name === 'PostToolUse') {
   // Observe concrete skill file reads. Arbitrary shell expressions are left to the instruction fallback.

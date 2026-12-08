@@ -7,6 +7,8 @@ patches only; symlinks are deduplicated. Changed patch content reinjects,
 and compaction resets session marks. Implicit skill context with no observable file read still needs the global instruction fallback;
 Codex has no `Skill` or `UserPromptExpansion` event.
 
+Antigravity (`agy`): `agy plugin install <path to plugins/skill-patches>` (the manifest `.antigravity-plugin/plugin.json` makes agy load the root `hooks.json` as written rather than convert the Claude hooks). `scripts/agy.js` reuses the Codex adapter: a `read_file` of a skill's `SKILL.md`, a `call_mcp_tool` matching a `patch-tools` glob (as `mcp__<server>__<tool>`) and a `$skill` mention in your prompt (`PreInvocation`, first model call of the turn) select the patch. agy does not show the model a PostToolUse result, so a patch found after a tool call is kept under `PLUGIN_DATA` and injected as a system message at the next model call. Global patches only; once per conversation, and `SessionStart` resets the marks. Needs `node`.
+
 Extend a skill you do not own (a plugin's, a shared repo's) without editing it. When skill `S` runs, this plugin injects your `S.patch` skill next to it, so your additions survive the skill's updates.
 
 | Hook | Fires when | Skill name from |

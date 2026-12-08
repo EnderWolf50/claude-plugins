@@ -1,0 +1,6 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "skill-patches",
+  "version": "3.1.0",
+  "description": "Inject skill patches on explicit skill mentions, observed skill reads and matching MCP calls."
+}

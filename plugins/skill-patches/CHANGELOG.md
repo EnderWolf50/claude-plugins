@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.0
+- Antigravity (agy) support through a native `.antigravity-plugin/plugin.json`, root `hooks.json` and `scripts/agy.js`, which reuses the Codex adapter. A `read_file` of a skill's `SKILL.md`, a `call_mcp_tool` whose `mcp__<server>__<tool>` name matches `patch-tools`, and a `$skill` mention in the first model call of a turn (`PreInvocation`) queue the patch; agy ignores PostToolUse output, so it is injected as a system message at the next `PreInvocation`. Once per conversation, reset by `SessionStart`.
+- Fix: a `$skill` mention followed by sentence punctuation (`Use $tdd.`) no longer reads the dot as part of the name (Codex adapter too).
+
 ## 3.0.0
 - **Breaking:** patches are global only. `$CLAUDE_PROJECT_DIR/.claude/skills` and `.agents/skills` (Claude Code) and the repository-root lookup (Codex) are no longer read. Move a project patch to `~/.claude/skills` or `~/.agents/skills`, written as a condition the agent checks (e.g. "in a public repo"), and keep project specifics in the project's own AGENTS.md.
 - New `writing-patches` skill teaches when to patch, the patch format and where it lives; the README points to it.
