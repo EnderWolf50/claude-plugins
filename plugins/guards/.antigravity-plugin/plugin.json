@@ -1,0 +1,6 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "guards",
+  "version": "2.3.0",
+  "description": "Require explicit git staging, targeted chezmoi force applies and killing processes by PID."
+}

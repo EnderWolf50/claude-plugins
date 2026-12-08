@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.3.0
+- Antigravity (`agy`) support. agy converted the Claude Code hooks on `agy plugin install`, but the converted `bash-guard.sh` read `tool_input.command`, which agy does not send (its command is `toolCall.args.CommandLine`), and answered in Claude Code's `hookSpecificOutput` shape, which agy does not read (it wants `{"decision": "deny", "reason": ...}`), so nothing was denied. New `.antigravity-plugin/plugin.json` makes agy load the plugin as a native one, with the root `hooks.json`: a `run_command` `PreToolUse` hook and a `SessionStart` hook, both running `scripts/agy.js`. The adapter translates the event and lets `codex.js` decide, since agy runs commands as Codex does (PowerShell 7 on Windows, no backslash halving), so agy gets the git, chezmoi and kill rules, and the same rule lines at session start as an injected system message. Claude Code and Codex are unchanged.
+
 ## 2.2.0
 - New `scripts/session-context.sh`, a `SessionStart` (`startup|resume|clear|compact`) and `SubagentStart` hook for Claude Code: adds one positive line per rule to the agent's context, so the first command already follows them. Codex gets the same lines from `codex.js` on its `SessionStart` and `SubagentStart`, without the two Claude Code–only Windows lines.
 - New deny rule, killing a process by name: `taskkill /IM` (also `//IM`, as Git Bash writes it, and `-IM`), `pkill` and `killall` in the Bash guard; `Stop-Process -Name` / `-ProcessName` (also abbreviated, `-Name:x`, and the `kill` and `spps` aliases), `taskkill /IM`, `pkill` and `killall` in the PowerShell guard and the Codex adapter. The reason points at finding the PID (`pgrep -af`, `Get-CimInstance Win32_Process` with a `CommandLine` filter), checking it, and killing by PID.
